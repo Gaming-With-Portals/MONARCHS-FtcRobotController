@@ -1,0 +1,9 @@
+The only two modified files with the new Gentrified App Utils are
+- TheMonarch.java (Robot Controller Wrapper, controls all things)
+- DeclanIsANewOpMode.java (Takes TeleOp Input and feeds it to TheMonarch)
+
+
+All areas I've changed are marked with the comment "// GENTRIFIED"
+
+Any issues I've had with the library I've marked with a comment which starts with "[!]" for easy ctrl+f searching
+These might not be library issues, and could just be me being stupid, but probably worth checking out

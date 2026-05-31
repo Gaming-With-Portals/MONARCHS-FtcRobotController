@@ -15,9 +15,17 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+import org.gentrifiedApps.gentrifiedAppsUtil.classes.drive.DrivePowerCoefficients;
+import org.gentrifiedApps.gentrifiedAppsUtil.controllers.SlowMode;
+import org.gentrifiedApps.gentrifiedAppsUtil.controllers.SlowModeManager;
+import org.gentrifiedApps.gentrifiedAppsUtil.controllers.SlowModeMulti;
+import org.gentrifiedApps.gentrifiedAppsUtil.drive.MecanumDriver;
+import org.gentrifiedApps.gentrifiedAppsUtil.looptime.LoopTimeController;
 
 import java.util.List;
 
+// High-Efficiency Color Sensor Wrapper,
+// this COULD be replaced with LoopTimeController, but it's already decently efficient, and it works
 class HEColorSensorWrapper{
     ColorSensor sensor;
     int update_timer = 0;
@@ -97,6 +105,9 @@ public class TheMonarch {
 
     AprilTagProcessor april_tag;
 
+    // GENTRIFIED
+    SlowModeManager slowModeMgr = null;
+    LoopTimeController loopTimeController = null;
     void Init(HardwareMap hardwareMap){
 
 
@@ -145,7 +156,13 @@ public class TheMonarch {
 
 
         he_chamber_color.Init(chamber_color);
+        // GENTRIFIED
 
+        slowModeMgr = SlowModeManager(new SlowModeMulti(SlowMode.basic()));
+        // [!] This doesn't work, not sure why, possibly because SlowMode doesn't inherit from slowModeData?
+        // Kotlin isn't my wheelhouse, so I'm not sure.
+
+        loopTimeController = new LoopTimeController();
 
 
     }
@@ -204,29 +221,25 @@ public class TheMonarch {
         // otherwise we shouldn't chamber because we'll miss
     }
 
+    double speedFixup(double in) {
+        return in * speedMultiplier;
+    }
+
     void TeleOpDrive(double axial, double lateral, double yaw){
-        double max;
-        double frontLeftPower  = (axial + lateral + yaw) * speedMultiplier;
-        double frontRightPower = (axial - lateral - yaw) * speedMultiplier;
-        double backLeftPower   = (axial - lateral + yaw) * speedMultiplier;
-        double backRightPower  = (axial + lateral - yaw) * speedMultiplier;
+        // GENTRIFIED
+        DrivePowerCoefficients d_coeff = MecanumDriver.driveMecanum((float)axial, (float)lateral, (float)yaw);
+        // [!] This should probably be taking doubles or have an overload function to do so, per FTC convention
 
-        max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
-        max = Math.max(max, Math.abs(backLeftPower));
-        max = Math.max(max, Math.abs(backRightPower));
+        // Avoidance is a very, very cool feature, it's too bad that our robots pose tracking is absolutely horrendous and does not work
+        // a good 98% of the time, and the other 2% it's just highly inaccurate. (This is a physical issue with how I installed the Odometry Pods last season)
+        slowModeMgr.apply(d_coeff);
+
+        front_left_drive.setPower(d_coeff.getFrontLeft());
+        front_right_drive.setPower(d_coeff.getFrontRight());
+        back_left_drive.setPower(d_coeff.getBackLeft());
+        back_right_drive.setPower(d_coeff.getBackRight());
 
 
-        if (max > 1.0) {
-            frontLeftPower  /= max;
-            frontRightPower /= max;
-            backLeftPower   /= max;
-            backRightPower  /= max;
-        }
-
-        front_left_drive.setPower(frontLeftPower);
-        front_right_drive.setPower(frontRightPower);
-        back_left_drive.setPower(backLeftPower);
-        back_right_drive.setPower(backRightPower);
     }
 
     void ToggleLaunchMotor(boolean active){
@@ -288,6 +301,15 @@ public class TheMonarch {
         telemetry.addLine("PRY = Pitch, Roll & Yaw (XYZ Rotation)");
         telemetry.addLine("RBE = Range, Bearing & Elevation");
 
+    }
+    // GENTRIFIED
+
+    void GentUpdateLoopTimeController(Telemetry telemetry){
+        loopTimeController.update();
+        if (telemetry != null){
+            loopTimeController.telemetry(telemetry);
+            telemetry.update();
+        }
     }
 
 

@@ -8,6 +8,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.gentrifiedApps.gentrifiedAppsUtil.classes.Scribe;
 
 
 @TeleOp(name="Declan's Final Reckoning", group="Linear OpMode")
@@ -48,11 +49,14 @@ public class DeclanIsANewOpMode extends LinearOpMode {
 
         robot.Init(hardwareMap);
         robot.SetupZeroPowerBreaking();
-        telemetry.addData("Status:", "READY");
-        telemetry.update();
+        // GENTRIFIED
+        Scribe.getInstance().logData("TeleOp Initialized");
         waitForStart();
 
-        telemetry.addData("Status:", "ACTIVE");
+        Scribe.getInstance().logData("TeleOp Active");
+
+        // to be honest, not a lot in this file could be changed
+
         telemetry.update();
         robot.Reset();
         runtime.reset();
@@ -145,6 +149,7 @@ public class DeclanIsANewOpMode extends LinearOpMode {
 
 
             }else{
+                Scribe.getInstance().logData("Door override was activated, typically this means something went very wrong");
                 telemetry.addLine("DOOR OVERRIDE ACTIVE!");
             }
 
@@ -208,6 +213,9 @@ public class DeclanIsANewOpMode extends LinearOpMode {
             if (is_ball_in_chamber && robot.launch_motor.getVelocity(AngleUnit.DEGREES)/6<35){
                 telemetry.addLine("WARNING!! MOTOR RPM LOW!!");
             }
+
+            // GENTRIFIED
+            robot.GentUpdateLoopTimeController(telemetry);
 
             telemetry.update();
         }
