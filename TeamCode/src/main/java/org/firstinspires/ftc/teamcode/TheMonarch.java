@@ -1,34 +1,62 @@
 package org.firstinspires.ftc.teamcode;
 
-import android.graphics.Color;
-import android.hardware.Sensor;
-
-import androidx.lifecycle.GenericLifecycleObserver;
-
 import com.bylazar.configurables.annotations.Configurable;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.Camera;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import com.qualcomm.robotcore.hardware.LED;
+
 import java.util.List;
+
+class HEColorSensorWrapper{
+    ColorSensor sensor;
+    int update_timer = 0;
+    int cached_value = 50;
+
+    int r;
+    int g;
+    int b;
+    int a;
+    void Init(ColorSensor in_sensor){
+        sensor = in_sensor;
+    }
+
+    void Update(){
+        update_timer++;
+        if (update_timer>=50){
+            cached_value = sensor.argb();
+            a = (cached_value >> 24) & 0xFF;
+            r = (cached_value >> 16) & 0xFF;
+            g = (cached_value >> 8) & 0xFF;
+            b = (cached_value) & 0xFF;
+            update_timer = 0;
+        }
+
+
+    }
+
+    int GetR(){
+        return r;
+    }
+    int GetG(){
+        return g;
+    }
+    int GetB(){
+        return b;
+    }
+
+}
+
 @Configurable
 public class TheMonarch {
     boolean slow_mode = false;
@@ -48,6 +76,8 @@ public class TheMonarch {
 
     VisionPortal front_camera;
 
+    HEColorSensorWrapper he_chamber_color = new HEColorSensorWrapper();
+
     public static double speedMultiplier = 1.0;
 
     public static double launch_motor_target = 6000;
@@ -57,6 +87,11 @@ public class TheMonarch {
     public static double left_gate_closed_angle = 0.3;
     public static double right_gate_open_angle = 0.68;
     public static double right_gate_closed_angle = 1;
+
+    public static double chamber_angle_unchambered = 0.6;
+    public static double chamber_angle_chambered = 1;
+
+    public PIDFCoefficients launch_motor_coefficients = new PIDFCoefficients(36, 0, 0, 13);
 
     ColorSensor chamber_color;
 
@@ -85,6 +120,11 @@ public class TheMonarch {
         back_right_drive.setDirection(DcMotor.Direction.FORWARD);
 
         launch_motor.setDirection(DcMotor.Direction.FORWARD);
+
+        launch_motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        launch_motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, launch_motor_coefficients);
+
         intake_motor.setDirection(DcMotor.Direction.REVERSE);
 
         injector_motor.setDirection(DcMotor.Direction.REVERSE);
@@ -104,7 +144,24 @@ public class TheMonarch {
         chamber_color.enableLed(true);
 
 
+        he_chamber_color.Init(chamber_color);
+
+
+
     }
+
+    void SetupZeroPowerBreaking(){
+        back_right_drive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        back_left_drive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        front_right_drive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        front_left_drive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    boolean IsBallInChamber(){
+        he_chamber_color.Update();
+        return he_chamber_color.GetR() > 4 && he_chamber_color.GetG() > 4 && he_chamber_color.GetB() > 4; // worlds most arbitrary values
+    }
+
 
     void Reset(){
         ToggleRightDoor(false);
@@ -123,9 +180,9 @@ public class TheMonarch {
 
     void ToggleChamber(boolean active){
         if (active){
-            chamber.setPosition(0);
+            chamber.setPosition(chamber_angle_unchambered);
         }else{
-            chamber.setPosition(1);
+            chamber.setPosition(chamber_angle_chambered);
         }
     }
 
@@ -191,7 +248,15 @@ public class TheMonarch {
 
     void ToggleInjectorBar(boolean active){
         if (active){
-            injector_motor.setPower(0.4 );
+            injector_motor.setPower(0.5);
+        }else{
+            injector_motor.setPower(0);
+        }
+    }
+
+    void ReverseInjectorBar(boolean active){
+        if (active){
+            injector_motor.setPower(-0.5);
         }else{
             injector_motor.setPower(0);
         }

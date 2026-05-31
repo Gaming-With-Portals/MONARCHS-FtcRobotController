@@ -76,7 +76,7 @@ import java.util.List;
  * Use Android Studio to Copy this Class, and Paste it into your team's code folder with a new name.
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
  */
-
+@Disabled
 @TeleOp(name="Declan Is An: TeleOp Mode", group="Linear OpMode")
 public class DeclanIsAnOpMode extends LinearOpMode {
     // Declare OpMode members for each of the 4 motors.

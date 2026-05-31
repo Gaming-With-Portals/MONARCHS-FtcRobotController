@@ -32,10 +32,10 @@ public class BlueTestAuto extends OpMode {
     private DcMotor intake_motor = null;
     private DcMotor injection_motor = null;
 
-    private final Pose startPose = new Pose(56.000, 8.000, Math.toRadians(90));
+    private final Pose startPose = new Pose(28, 128.000, Math.toRadians(90));
 
     //private final Pose scorePose = new Pose(50, 100, Math.toRadians(130));
-    private final Pose scorePose = new Pose(35, 100, Math.toRadians(130));
+    private final Pose scorePose = new Pose(60, 85, Math.toRadians(135));
 
     private final Pose midPose = new Pose(45, 45, Math.toRadians(90));
 
@@ -50,14 +50,6 @@ public class BlueTestAuto extends OpMode {
     public void init() {
         pathTimer = new Timer();
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-
-        intake_motor = hardwareMap.get(DcMotor.class, "intake");
-        launch_motor = hardwareMap.get(DcMotor.class, "outake");
-        injection_motor = hardwareMap.get(DcMotor.class, "injector");
-
-        launch_motor.setDirection(DcMotor.Direction.REVERSE);
-        intake_motor.setDirection(DcMotor.Direction.REVERSE);
-        injection_motor.setDirection(DcMotorSimple.Direction.REVERSE);
 
 
         follower = Constants.createFollower(hardwareMap);
@@ -118,18 +110,10 @@ public class BlueTestAuto extends OpMode {
                 if (!follower.isBusy()){
 
                     if (pathTimer.getElapsedTimeSeconds() > 10){
-                        injection_motor.setPower(0);
-                        intake_motor.setPower(0);
-                        launch_motor.setPower(0);
 
                         setPathState(2);
 
 
-                    }else if (pathTimer.getElapsedTimeSeconds() > 8){
-                        injection_motor.setPower(1);
-                        intake_motor.setPower(1);
-                    }else{
-                        launch_motor.setPower(launchSpeed);
                     }
                 }
 
@@ -137,7 +121,7 @@ public class BlueTestAuto extends OpMode {
                 break;
 
             case 2:
-                if (!follower.isBusy()){
+                if (false){
                     follower.followPath(toHome);
                     setPathState(3);
                 }
